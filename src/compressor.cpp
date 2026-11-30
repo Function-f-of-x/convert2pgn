@@ -17,7 +17,16 @@ std::filesystem::path compress(const ProgramArgs& args) {
   av::FormatContext ictx;
   av::Dictionary iopt;
 
-  std::filesystem::path compressed_filename = std::filesystem::temp_directory_path() / std::format("convert2pgn-compressed-{}-{}", std::chrono::floor<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count(), args.input_file);
+  std::filesystem::path compressed_filename = std::filesystem::temp_directory_path() / std::format("convert2pgn-compressed-{}-{}.webm", std::chrono::floor<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count(), std::filesystem::path(args.input_file).filename().string());
+  if (std::filesystem::exists(compressed_filename)) {
+    for (int i = 1; true; ++i) {
+      auto new_filename = compressed_filename.stem().concat(std::format("-{}.webm", i));
+      if (!std::filesystem::exists(new_filename)) {
+        compressed_filename = new_filename;
+        break;
+      }
+    }
+  }
 
   if (args.is_input_image_sequence) {
     ictx.setFormat(av::InputFormat("image2"));
@@ -30,8 +39,8 @@ std::filesystem::path compress(const ProgramArgs& args) {
     throw ProgramError("input_file_error");
   }
 
-  if (args.input_file.ends_with(".webm") || std::string_view(ictx.inputFormat().name()).contains("webm")) {
-    std::filesystem::copy_file(args.input_file, compressed_filename);
+  if (args.input_file.ends_with(".webm") && std::string_view(ictx.inputFormat().name()).contains("webm")) {
+    std::filesystem::copy_file(args.input_file, compressed_filename, std::filesystem::copy_options::overwrite_existing);
     return compressed_filename;
   }
 
@@ -105,7 +114,7 @@ std::filesystem::path compress(const ProgramArgs& args) {
 
   int64_t frame_index = 0;
   auto write = [&](const av::VideoFrame& raw_frame) {
-    av::VideoFrame frame(AV_PIX_FMT_YUV420P, ectx.width(), ectx.height());
+    av::VideoFrame frame(AV_PIX_FMT_YUVA420P, ectx.width(), ectx.height());
     if (raw_frame) {
       rescaler.rescale(frame, raw_frame, error);
       if (error) {
@@ -113,25 +122,25 @@ std::filesystem::path compress(const ProgramArgs& args) {
         throw ProgramError("temp");
       }
       frame.setPts(av::Timestamp(frame_index++, av::Rational(1, 30)));
+    }
 
-      av::Packet opkt = ectx.encode(raw_frame ? frame : av::VideoFrame(), error);
+    av::Packet opkt = ectx.encode(raw_frame ? frame : av::VideoFrame(), error);
+    if (error) {
+      g_logger.error("Error forming output packet: {}", error.message());
+      throw ProgramError("temp");
+    }
+    while (opkt) {
+      opkt.setStreamIndex(ovstream.index());
+      opkt.setTimeBase(ovstream.timeBase());
+      octx.writePacket(opkt, error);
       if (error) {
-        g_logger.error("Error forming output packet: {}", error.message());
+        g_logger.error("Error writing output packet: {}", error.message());
         throw ProgramError("temp");
       }
-      while (opkt) {
-        opkt.setStreamIndex(ovstream.index());
-        opkt.setTimeBase(ovstream.timeBase());
-        octx.writePacket(opkt, error);
-        if (error) {
-          g_logger.error("Error forming output packet: {}", error.message());
-          throw ProgramError("temp");
-        }
-        opkt = ectx.encode(av::VideoFrame(), error);
-        if (error) {
-          g_logger.error("Error flushing buffer in output packet: {}", error.message());
-          throw ProgramError("temp");
-        }
+      opkt = ectx.encode(av::VideoFrame(), error);
+      if (error) {
+        g_logger.error("Error flushing buffer in output packet: {}", error.message());
+        throw ProgramError("temp");
       }
     }
   };
@@ -188,4 +197,4 @@ std::filesystem::path compress(const ProgramArgs& args) {
   return compressed_filename;
 }
 
-}  // namespace convert2pgn::Unifier
+}  // namespace convert2pgn::Compressor
