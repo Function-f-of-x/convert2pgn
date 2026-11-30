@@ -13,7 +13,7 @@ list(PREPEND CMAKE_PREFIX_PATH "${CMAKE_CURRENT_SOURCE_DIR}/lib/avcpp")
 add_executable(convert2pgn
   src/main.cpp
   src/parsor.cpp 
-  src/unifier.cpp
+  src/compressor.cpp
 )
 
 find_package(Threads REQUIRED)
