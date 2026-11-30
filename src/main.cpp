@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Function f(x)
-#include <iostream>
 #include <numeric>
 #include <print>
-#include <ranges>
 
 #include "configurator.hpp"
 

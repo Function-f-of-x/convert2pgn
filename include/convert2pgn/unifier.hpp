@@ -1,8 +1,9 @@
 #pragma once
 #include "configurator.hpp"
+#include <filesystem>
 
 namespace convert2pgn::Unifier {
 
-std::string_view unify(const ProgramArgs& args);
+std::filesystem::path unify(const ProgramArgs& args);
 
 }  // namespace Compressor
