@@ -2,8 +2,11 @@
 #include "configurator.hpp"
 #include <filesystem>
 
-namespace convert2pgn::Compressor {
+namespace convert2pgn {
 
-std::filesystem::path unify(const ProgramArgs& args);
+class Compressor {
+public:
+  static std::filesystem::path compress(const ProgramArgs &args);
+};
 
-}  // namespace Compressor
+} // namespace convert2pgn

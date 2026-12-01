@@ -2,6 +2,8 @@ cmake_minimum_required(VERSION 3.15...3.25)
 
 project(convert2pgn LANGUAGES CXX VERSION 1.0.0)
 
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -15,6 +17,8 @@ add_executable(convert2pgn
   src/parsor.cpp 
   src/compressor.cpp
 )
+
+target_link_options(convert2pgn PRIVATE -fuse-ld=lld)
 
 find_package(Threads REQUIRED)
 find_package(avcpp CONFIG REQUIRED)

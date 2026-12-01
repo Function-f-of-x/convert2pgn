@@ -5,19 +5,25 @@
 #include <avcpp/videorescaler.h>
 
 #include <filesystem>
+#include <string_view>
 #include <system_error>
 
 #include "configurator.hpp"
-namespace convert2pgn::Compressor {
+namespace convert2pgn {
 
-std::filesystem::path compress(const ProgramArgs& args) {
+std::filesystem::path Compressor::compress(const ProgramArgs &args) {
   g_logger.trace("Entered convert2pgn::Compressor::compress");
   std::error_code error;
 
   av::FormatContext ictx;
   av::Dictionary iopt;
 
-  std::filesystem::path compressed_filename = std::filesystem::temp_directory_path() / std::format("convert2pgn-compressed-{}-{}.webm", std::chrono::floor<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count(), std::filesystem::path(args.input_file).filename().string());
+  std::filesystem::path compressed_filename =
+      std::filesystem::temp_directory_path() /
+      std::format(
+          "convert2pgn-compressed-{}-{}.webm",
+          std::chrono::floor<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count(),
+          std::filesystem::path(args.input_file).filename().string());
   if (std::filesystem::exists(compressed_filename)) {
     for (int i = 1; true; ++i) {
       auto new_filename = compressed_filename.stem().concat(std::format("-{}.webm", i));
@@ -30,7 +36,7 @@ std::filesystem::path compress(const ProgramArgs& args) {
 
   if (args.is_input_image_sequence) {
     ictx.setFormat(av::InputFormat("image2"));
-    iopt.set("framerate", "30");  // arbitrary number
+    iopt.set("framerate", "30"); // arbitrary number
   }
 
   ictx.openInput(args.input_file, iopt, error);
@@ -81,13 +87,21 @@ std::filesystem::path compress(const ProgramArgs& args) {
     return std::filesystem::path();
   }
 
-  av::Codec encodec = av::findEncodingCodec("libvpx-vp9");  // HAHHAHAHAHAHAHHAHAHAHHAH ENCODE + CODEC = ENCODEC XD XD XD XD XD......... sorry
+  av::Codec encodec = av::findEncodingCodec("libvpx-vp9"); // HAHHAHAHAHAHAHHAHAHAHHAH ENCODE + CODEC = ENCODEC XD XD
+                                                           // XD XD XD......... sorry
   if (!encodec.canEncode()) {
-    g_logger.error("Error opening encoder: libvpx-vp9 codec not available\nThis is a build problem, contact the developer if you're seeing this error.\nYou can temporarily use an older version of the application until it gets fixed.");
+    g_logger.error("Error opening encoder: libvpx-vp9 codec not "
+                   "available\nThis is a build problem, contact the developer "
+                   "if you're seeing this error.\nYou can temporarily use an "
+                   "older version of the application until it gets fixed.");
     return std::filesystem::path();
   }
 
-  av::Stream ovstream = octx.addStream(encodec, error);
+  av::Stream ovstream = octx.addStream(error);
+  if (error) {
+    g_logger.error("Error adding output stream: {}", error.message());
+    return std::filesystem::path();
+  }
   av::VideoEncoderContext ectx(ovstream);
 
   ectx.setWidth(8);
@@ -104,7 +118,8 @@ std::filesystem::path compress(const ProgramArgs& args) {
 
   ectx.open(eopt, error);
 
-  av::VideoRescaler rescaler(ectx.width(), ectx.height(), AV_PIX_FMT_YUVA420P, dctx.width(), dctx.height(), dctx.pixelFormat(), SWS_POINT);
+  av::VideoRescaler rescaler(ectx.width(), ectx.height(), AV_PIX_FMT_YUVA420P, dctx.width(), dctx.height(),
+                             dctx.pixelFormat(), SWS_POINT);
 
   octx.writeHeader(error);
   if (error) {
@@ -113,7 +128,7 @@ std::filesystem::path compress(const ProgramArgs& args) {
   }
 
   int64_t frame_index = 0;
-  auto write = [&](const av::VideoFrame& raw_frame) {
+  auto write = [&](const av::VideoFrame &raw_frame) {
     av::VideoFrame frame(AV_PIX_FMT_YUVA420P, ectx.width(), ectx.height());
     if (raw_frame) {
       rescaler.rescale(frame, raw_frame, error);
@@ -152,7 +167,8 @@ std::filesystem::path compress(const ProgramArgs& args) {
         g_logger.fatal("Error reading input packet: {}", error.message());
         throw ProgramError("input_file_error");
       }
-      if (!ipkt) break;
+      if (!ipkt)
+        break;
 
       if (ipkt.streamIndex() != ivstream_index) {
         continue;
@@ -175,13 +191,14 @@ std::filesystem::path compress(const ProgramArgs& args) {
         g_logger.fatal("Error flushing decoder: {}", error.message());
         throw ProgramError("input_file_error");
       }
-      if (!frame) break;
+      if (!frame)
+        break;
       write(frame);
     }
 
     write(av::VideoFrame());
-  } catch (const ProgramError& e) {
-    if (e.what() == "temp") {
+  } catch (const ProgramError &e) {
+    if (std::string_view(e.what()) == "temp") {
       return std::filesystem::path();
     } else {
       throw;
@@ -197,4 +214,4 @@ std::filesystem::path compress(const ProgramArgs& args) {
   return compressed_filename;
 }
 
-}  // namespace convert2pgn::Compressor
+} // namespace convert2pgn
