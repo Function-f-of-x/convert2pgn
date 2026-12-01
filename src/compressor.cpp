@@ -4,6 +4,7 @@
 #include <avcpp/formatcontext.h>
 #include <avcpp/videorescaler.h>
 
+#include <cstdint>
 #include <filesystem>
 #include <string_view>
 #include <system_error>
@@ -19,15 +20,13 @@ std::filesystem::path Compressor::compress(const ProgramArgs &args) {
   av::Dictionary iopt;
 
   std::filesystem::path compressed_filename =
-      std::filesystem::temp_directory_path() /
-      std::format(
-          "convert2pgn-compressed-{}-{}.webm",
-          std::chrono::floor<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count(),
-          std::filesystem::path(args.input_file).filename().string());
+      std::filesystem::temp_directory_path() / std::format("convert2pgn-compressed-{}-{}.webm",
+                                                           std::chrono::floor<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count(),
+                                                           std::filesystem::path(args.input_file).filename().string());
   if (std::filesystem::exists(compressed_filename)) {
     for (int i = 1; true; ++i) {
       auto new_filename = compressed_filename.stem().concat(std::format("-{}.webm", i));
-      if (!std::filesystem::exists(new_filename)) {
+      if (!std::filesystem::exists(std::filesystem::temp_directory_path() / new_filename)) {
         compressed_filename = new_filename;
         break;
       }
@@ -45,11 +44,6 @@ std::filesystem::path Compressor::compress(const ProgramArgs &args) {
     throw ProgramError("input_file_error");
   }
 
-  if (args.input_file.ends_with(".webm") && std::string_view(ictx.inputFormat().name()).contains("webm")) {
-    std::filesystem::copy_file(args.input_file, compressed_filename, std::filesystem::copy_options::overwrite_existing);
-    return compressed_filename;
-  }
-
   ictx.findStreamInfo(error);
   if (error) {
     g_logger.fatal("Error finding stream info in input file {}: {}", args.input_file, error.message());
@@ -58,10 +52,10 @@ std::filesystem::path Compressor::compress(const ProgramArgs &args) {
 
   int ivstream_index = -1;
   av::Stream ivstream;
-  for (int i = 0; i < ictx.streamsCount(); ++i) {
+  for (size_t i = 0; i < ictx.streamsCount(); ++i) {
     auto stream = ictx.stream(i);
     if (stream.isVideo()) {
-      ivstream_index = i;
+      ivstream_index = static_cast<int>(i);
       ivstream = stream;
       break;
     }
@@ -70,8 +64,9 @@ std::filesystem::path Compressor::compress(const ProgramArgs &args) {
     g_logger.fatal("Error getting video steam in input file {}: Video stream not found", args.input_file);
     throw ProgramError("input_file_error");
   }
-
-  av::VideoDecoderContext dctx(ivstream);
+  av::Codec decodec =
+      (ivstream.codecParameters().codecId() == AV_CODEC_ID_VP9) ? av::findDecodingCodec("libvpx-vp9") : av::findDecodingCodec(ivstream.codecParameters().codecId());
+  av::VideoDecoderContext dctx(ivstream, decodec);
   dctx.open(error);
   if (error) {
     g_logger.fatal("Error opening decoder: {}", error.message());
@@ -84,25 +79,25 @@ std::filesystem::path Compressor::compress(const ProgramArgs &args) {
 
   if (error) {
     g_logger.error("Error creating and opening unified output {}: {}", compressed_filename.string(), error.message());
-    return std::filesystem::path();
+    return {};
   }
 
-  av::Codec encodec = av::findEncodingCodec("libvpx-vp9"); // HAHHAHAHAHAHAHHAHAHAHHAH ENCODE + CODEC = ENCODEC XD XD
-                                                           // XD XD XD......... sorry
+  av::Codec encodec = av::findEncodingCodec("libvpx-vp9"); // HAHHAHAHAHAHAHHAHAHAHHAH ENCODE + CODEC = ENCODEC XD XD XD XD XD......... sorry
   if (!encodec.canEncode()) {
-    g_logger.error("Error opening encoder: libvpx-vp9 codec not "
-                   "available\nThis is a build problem, contact the developer "
-                   "if you're seeing this error.\nYou can temporarily use an "
-                   "older version of the application until it gets fixed.");
-    return std::filesystem::path();
+    g_logger.error(
+        "Error opening encoder: libvpx-vp9 codec not available\n"
+        "This is a build problem, contact the developer if you're seeing this error.\n"
+        "You can temporarily use an older version of the application until it gets fixed.");
+    return {};
   }
 
   av::Stream ovstream = octx.addStream(error);
   if (error) {
     g_logger.error("Error adding output stream: {}", error.message());
-    return std::filesystem::path();
+    return {};
   }
-  av::VideoEncoderContext ectx(ovstream);
+
+  av::VideoEncoderContext ectx(ovstream, encodec);
 
   ectx.setWidth(8);
   ectx.setHeight(8);
@@ -118,13 +113,12 @@ std::filesystem::path Compressor::compress(const ProgramArgs &args) {
 
   ectx.open(eopt, error);
 
-  av::VideoRescaler rescaler(ectx.width(), ectx.height(), AV_PIX_FMT_YUVA420P, dctx.width(), dctx.height(),
-                             dctx.pixelFormat(), SWS_POINT);
+  av::VideoRescaler rescaler(ectx.width(), ectx.height(), AV_PIX_FMT_YUVA420P, dctx.width(), dctx.height(), dctx.pixelFormat(), SWS_POINT);
 
   octx.writeHeader(error);
   if (error) {
     g_logger.error("Error writing headers: {}", error.message());
-    return std::filesystem::path();
+    return {};
   }
 
   int64_t frame_index = 0;
@@ -199,7 +193,7 @@ std::filesystem::path Compressor::compress(const ProgramArgs &args) {
     write(av::VideoFrame());
   } catch (const ProgramError &e) {
     if (std::string_view(e.what()) == "temp") {
-      return std::filesystem::path();
+      return {};
     } else {
       throw;
     }
@@ -208,7 +202,7 @@ std::filesystem::path Compressor::compress(const ProgramArgs &args) {
   octx.writeTrailer(error);
   if (error) {
     g_logger.error("Error writing trailer: {}", error.message());
-    return std::filesystem::path();
+    return {};
   }
 
   return compressed_filename;

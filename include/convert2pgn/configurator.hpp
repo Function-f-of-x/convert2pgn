@@ -60,14 +60,12 @@ struct ProgramArgs {
   std::vector<int64_t> include_frames;
   std::vector<int64_t> exclude_frames;
   std::unordered_map<int64_t, int64_t> map_frames;
-  bool has_input_file = false, has_output_file = false, has_game_file = false, has_include_frames = false,
-       has_exclude_frames = false, has_map_frames = false;
+  bool has_input_file = false, has_output_file = false, has_game_file = false, has_include_frames = false, has_exclude_frames = false, has_map_frames = false;
 };
 
 using RawVideo = std::vector<std::array<std::array<Pixel, 8>, 8>>;
 
-template <typename... Args>
-void print_debug([[maybe_unused]] std::format_string<Args...> str, [[maybe_unused]] Args &&...args) {
+template <typename... Args> void print_debug([[maybe_unused]] std::format_string<Args...> str, [[maybe_unused]] Args &&...args) {
 #ifndef NDEBUG
   std::println(str, std::forward<Args>(args)...);
 #endif
@@ -92,8 +90,8 @@ enum Type : uint8_t {
 
 class Logger {
 public:
-  Logger() = default;
-  Logger(const LogLevel::Type level, const bool verbose = false) : max_log_level_(level), verbose_(verbose) {}
+  Logger() noexcept = default;
+  Logger(const LogLevel::Type level, const bool verbose = false) : verbose_(verbose), max_log_level_(level) {}
 
   void set_caller(const std::string_view caller) { caller_ = caller; }
 
@@ -101,26 +99,25 @@ public:
 
   void set_max_log_level(const LogLevel::Type level) { max_log_level_ = level; }
 
-  const Logger with_caller(const std::string_view caller) {
+  Logger with_caller(const std::string_view caller) const {
     Logger logger(max_log_level_, verbose_);
     logger.set_caller(caller);
     return logger;
   }
 
-  const Logger with_verbosity(const bool verbose) {
+  Logger with_verbosity(const bool verbose) const {
     Logger logger(max_log_level_, verbose);
     logger.set_caller(caller_);
     return logger;
   }
 
-  template <typename... Args>
-  void log(std::string_view caller, LogLevel::Type level, std::format_string<Args...> str, Args &&...args) {
+  template <typename... Args> 
+  void log(std::string_view caller, LogLevel::Type level, std::format_string<Args...> str, Args &&...args) const {
     if (level > max_log_level_ || level == LogLevel::SILENT) {
       return;
     }
 
-    auto lines = std::format(str, std::forward<Args>(args)...) | std::views::split('\n') |
-                 std::ranges::to<std::vector<std::string>>();
+    auto lines = std::format(str, std::forward<Args>(args)...) | std::views::split('\n') | std::ranges::to<std::vector<std::string>>();
 
     for (const auto &line : lines) {
       std::string formatted_line;
@@ -128,8 +125,7 @@ public:
       if (verbose_) {
         auto utc = std::chrono::floor<std::chrono::milliseconds>(std::chrono::system_clock::now());
         auto now = std::chrono::zoned_time(std::chrono::current_zone(), utc);
-        formatted_line +=
-            std::format("{}[{:%T}] [{}/{}]: ", log_level_to_ansi(level), now, caller, log_level_to_string(level));
+        formatted_line += std::format("{}[{:%T}] [{}/{}]: ", log_level_to_ansi(level), now, caller, log_level_to_string(level));
       } else if (level <= LogLevel::WARN) {
         formatted_line += std::format("{}[{}/{}]: ", log_level_to_ansi(level), caller, log_level_to_string(level));
       }
@@ -144,40 +140,28 @@ public:
     }
   }
 
-  template <typename... Args> void log(LogLevel::Type level, std::format_string<Args...> str, Args &&...args) {
+  template <typename... Args> void log(LogLevel::Type level, std::format_string<Args...> str, Args &&...args) const {
     this->log(caller_, level, str, std::forward<Args>(args)...);
   }
 
-  template <typename... Args> void trace(std::format_string<Args...> str, Args &&...args) {
-    this->log(caller_, LogLevel::TRACE, str, std::forward<Args>(args)...);
-  }
+  template <typename... Args> void trace(std::format_string<Args...> str, Args &&...args) const { this->log(caller_, LogLevel::TRACE, str, std::forward<Args>(args)...); }
 
-  template <typename... Args> void debug(std::format_string<Args...> str, Args &&...args) {
-    this->log(caller_, LogLevel::DEBUG, str, std::forward<Args>(args)...);
-  }
+  template <typename... Args> void debug(std::format_string<Args...> str, Args &&...args) const { this->log(caller_, LogLevel::DEBUG, str, std::forward<Args>(args)...); }
 
-  template <typename... Args> void info(std::format_string<Args...> str, Args &&...args) {
-    this->log(caller_, LogLevel::INFO, str, std::forward<Args>(args)...);
-  }
+  template <typename... Args> void info(std::format_string<Args...> str, Args &&...args) const { this->log(caller_, LogLevel::INFO, str, std::forward<Args>(args)...); }
 
-  template <typename... Args> void warn(std::format_string<Args...> str, Args &&...args) {
-    this->log(caller_, LogLevel::WARN, str, std::forward<Args>(args)...);
-  }
+  template <typename... Args> void warn(std::format_string<Args...> str, Args &&...args) const { this->log(caller_, LogLevel::WARN, str, std::forward<Args>(args)...); }
 
-  template <typename... Args> void error(std::format_string<Args...> str, Args &&...args) {
-    this->log(caller_, LogLevel::ERROR, str, std::forward<Args>(args)...);
-  }
+  template <typename... Args> void error(std::format_string<Args...> str, Args &&...args) const { this->log(caller_, LogLevel::ERROR, str, std::forward<Args>(args)...); }
 
-  template <typename... Args> void fatal(std::format_string<Args...> str, Args &&...args) {
-    this->log(caller_, LogLevel::FATAL, str, std::forward<Args>(args)...);
-  }
+  template <typename... Args> void fatal(std::format_string<Args...> str, Args &&...args) const { this->log(caller_, LogLevel::FATAL, str, std::forward<Args>(args)...); }
 
 private:
   std::string caller_ = "Main";
   bool verbose_ = false;
   LogLevel::Type max_log_level_ = LogLevel::INFO;
 
-  constexpr std::string_view log_level_to_ansi(LogLevel::Type level) {
+  [[nodiscard]] constexpr std::string_view log_level_to_ansi(LogLevel::Type level) const {
     switch (level) {
     case LogLevel::TRACE: {
       return "\x1b[35m";
@@ -203,7 +187,7 @@ private:
     }
   }
 
-  constexpr std::string_view log_level_to_string(LogLevel::Type level) {
+  [[nodiscard]] constexpr std::string_view log_level_to_string(LogLevel::Type level) const {
     switch (level) {
     case LogLevel::TRACE: {
       return "TRACE";

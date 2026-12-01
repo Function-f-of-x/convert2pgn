@@ -1,6 +1,6 @@
 CompileFlags:
   CompilationDatabase: build
-  Add: [-Wall, -Wextra]
+  Add: [-Wall, -Wextra, -Wpedantic, -Wconversion, -Wsign-conversion, -Wshadow]
 
 Diagnostics:
   ClangTidy:

@@ -23,9 +23,7 @@ public:
 
   ParsorVisitor() : Visitor() { g_logger.trace("Constructed ParsorVisitor with default contructor"); }
 
-  ParsorVisitor(bool validate) : Visitor(), validate(validate) {
-    g_logger.trace("Constructed ParsorVisitor with validate contructor (validate={})", validate);
-  }
+  ParsorVisitor(bool validate) : Visitor(), validate(validate) { g_logger.trace("Constructed ParsorVisitor with validate contructor (validate={})", validate); }
 
   void move(std::string_view move_san, [[maybe_unused]] std::string_view comment) override {
     g_logger.trace("Entered convert2pgn::Parsor::ParsorVisitor::move");
@@ -78,17 +76,7 @@ ProgramArgs Parsor::parse_args(std::vector<std::string> raw_args) {
   ProgramArgs args;
   std::vector<std::string> raw_include_frames, raw_exclude_frames, raw_map_frames;
   int64_t last_frame = -1;
-  enum class Parsing : uint8_t {
-    positional,
-    input,
-    output,
-    game,
-    include_frames,
-    exclude_frames,
-    map_frames,
-    frame_threshold,
-    filenames
-  };
+  enum class Parsing : uint8_t { positional, input, output, game, include_frames, exclude_frames, map_frames, frame_threshold, filenames };
   Parsing now = Parsing::positional;
 
   Parsor::filter_args(raw_args);
@@ -322,8 +310,7 @@ void Parsor::merge_single_quotes(std::vector<std::string> &raw_args) {
   g_logger.trace("Exited convert2pgn::Parsor::merge_single_quote");
 }
 
-std::vector<int64_t> Parsor::parse_frame_range(const std::string &raw_range, std::string_view range_type,
-                                               int64_t last_frame) {
+std::vector<int64_t> Parsor::parse_frame_range(const std::string &raw_range, std::string_view range_type, int64_t last_frame) {
   g_logger.trace("Entered convert2pgn::Parsor::parse_frame_range "
                  "(raw_range={}, range_type={}, last_frame={})",
                  raw_range, range_type, last_frame);
@@ -403,8 +390,7 @@ std::vector<int64_t> Parsor::parse_frame_range(const std::string &raw_range, std
   return processed_range;
 }
 
-std::vector<int64_t> Parsor::parse_frame_filter(const std::vector<std::string> &raw_filters,
-                                                std::string_view filter_type, int64_t last_frame) {
+std::vector<int64_t> Parsor::parse_frame_filter(const std::vector<std::string> &raw_filters, std::string_view filter_type, int64_t last_frame) {
   g_logger.trace("Entered convert2pgn::Parsor::parse_frame_filter "
                  "(filter_type={}, last_frame={})",
                  filter_type, last_frame);
@@ -421,13 +407,11 @@ std::vector<int64_t> Parsor::parse_frame_filter(const std::vector<std::string> &
   return processed_filters;
 }
 
-std::unordered_map<int64_t, int64_t> Parsor::parse_frame_mappings(const std::vector<std::string> &raw_mappings,
-                                                                  int64_t last_frame) {
+std::unordered_map<int64_t, int64_t> Parsor::parse_frame_mappings(const std::vector<std::string> &raw_mappings, int64_t last_frame) {
   g_logger.trace("Entered convert2pgn::Parsor::parse_frame_mappings (last_frame={})", last_frame);
   std::unordered_map<int64_t, int64_t> processed_mappings;
   for (const auto &mapping : raw_mappings) {
-    std::vector<std::string> split_mapping =
-        mapping | std::views::split(':') | std::ranges::to<std::vector<std::string>>();
+    std::vector<std::string> split_mapping = mapping | std::views::split(':') | std::ranges::to<std::vector<std::string>>();
     if (split_mapping.size() != 2) {
       g_logger.fatal("Error parsing Map frames: map must have exactly 1 map separator");
       throw ProgramError("mapping_arg_invalid_separators");
