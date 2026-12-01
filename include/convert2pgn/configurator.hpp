@@ -99,13 +99,13 @@ public:
 
   void set_max_log_level(const LogLevel::Type level) { max_log_level_ = level; }
 
-  Logger with_caller(const std::string_view caller) const {
+  [[nodiscard]] Logger with_caller(const std::string_view caller) const {
     Logger logger(max_log_level_, verbose_);
     logger.set_caller(caller);
     return logger;
   }
 
-  Logger with_verbosity(const bool verbose) const {
+  [[nodiscard]] Logger with_verbosity(const bool verbose) const {
     Logger logger(max_log_level_, verbose);
     logger.set_caller(caller_);
     return logger;

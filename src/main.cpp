@@ -9,7 +9,7 @@
 
 using namespace convert2pgn;
 
-int main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) noexcept {
   try {
     std::vector<std::string> raw_args(argv, argv + argc);
     std::unordered_map<std::string_view, LogLevel::Type> possible_value_map = {
@@ -47,13 +47,30 @@ int main(int argc, char *argv[]) {
     }
 
     [[maybe_unused]] auto compressed_path = Compressor::compress(args);
-  } catch (const ProgramError& e) {
+  } catch (const ProgramError &e) {
     const std::string_view error_type(e.what());
     if (error_type == "show_menu") {
       return 0;
+    } else if (error_type == "invalid_arg") {
+      return 2;
+    } else if (error_type == "input_file_error") {
+      return 66;
+    } else {
+      return 1;
+    } 
+  } catch (const std::exception &e) {
+    try {
+      g_logger.with_caller("Main").fatal("Catched an unhandled exception: {}", e.what());
+    } catch (...) {
+      return 1;
     }
-  } catch (const std::exception& e) {
-    g_logger.with_caller("Main").fatal("Catched an unandled exception: {}", e.what());
+    return 1;
+  } catch (...) {
+    try {
+      g_logger.with_caller("Main").fatal("Catched an unhandled exception C++ doesn't even know exists");
+    } catch (...) {
+      return 1;
+    }
     return 1;
   }
   return 0;

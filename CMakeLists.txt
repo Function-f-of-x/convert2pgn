@@ -18,6 +18,19 @@ add_executable(convert2pgn
   src/compressor.cpp
 )
 
+option(ENABLE_CLANG_TIDY "Enable clang-tidy" ON)
+
+if(ENABLE_CLANG_TIDY)
+  find_program(CLANG_TIDY_EXE NAMES clang-tidy)
+endif()
+
+if(CLANG_TIDY_EXE)
+    set_target_properties(convert2pgn PROPERTIES
+        CXX_CLANG_TIDY "${CLANG_TIDY_EXE}"
+        C_CLANG_TIDY "${CLANG_TIDY_EXE}"
+    )
+endif()
+
 target_link_options(convert2pgn PRIVATE -fuse-ld=lld)
 
 find_package(Threads REQUIRED)

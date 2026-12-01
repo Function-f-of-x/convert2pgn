@@ -34,8 +34,7 @@ public:
     chess::Move move = chess::uci::parseSan(board, move_san);
     if (move == chess::Move::NO_MOVE || !board.isLegal(move)) {
       is_valid = false;
-      g_logger.warn("Warning: Game file contains illegal moves or an unknown variant is "
-                    "used. Chess.com may not be able to parse the game.");
+      g_logger.warn("Warning: Game file contains illegal moves or an unknown variant is used. Chess.com may not be able to parse the game.");
     } else {
       board.makeMove(move);
     }
@@ -46,7 +45,7 @@ public:
     g_logger.trace("Entered convert2pgn::Parsor::ParsorVisitor::startPgn");
     if (is_game_ended) {
       g_logger.fatal("Error parsing game file: can't have more than one game in a file");
-      throw ProgramError("more_than_one_game_in_pgn");
+      throw ProgramError("input_file_error");
     }
     g_logger.trace("Exited convert2pgn::Parsor::ParsorVisitor::startPgn");
   }
@@ -108,9 +107,7 @@ ProgramArgs Parsor::parse_args(std::vector<std::string> raw_args) {
       } else if (arg == "--frame-threshold") {
         now = Parsing::frame_threshold;
       } else {
-        g_logger.fatal("Invalid argument: {}\nTip: use --help to list all "
-                       "available arguments",
-                       arg);
+        g_logger.fatal("Invalid argument: {}\nTip: use --help to list all available arguments", arg);
         throw ProgramError("invalid_arg");
       }
       continue;
@@ -125,11 +122,11 @@ ProgramArgs Parsor::parse_args(std::vector<std::string> raw_args) {
         args.input_file = arg;
         args.has_input_file = true;
       } else {
-        g_logger.fatal("Error parsing input file: you cannot have more than one input "
-                       "file.\nTip: If you want to use a sequance of images, specify a "
-                       "file pattern e.g. 'frames/frame_%04d.png', where %04d means a 4 "
-                       "digit number with leading zeros (0000, 0001, 0002...)");
-        throw ProgramError("more_than_one_input_file");
+        g_logger.fatal(
+            "Error parsing input file: you cannot have more than one input file.\n"
+            "Tip: If you want to use a sequance of images, specify a file pattern "
+            "e. g.'frames/frame_%04d.png', where %04d means a 4 digit number with leading zeros (0000, 0001, 0002...)");
+        throw ProgramError("invalid_arg");
       }
       break;
     }
@@ -139,11 +136,11 @@ ProgramArgs Parsor::parse_args(std::vector<std::string> raw_args) {
         args.input_file = arg;
         args.has_input_file = true;
       } else {
-        g_logger.fatal("Error parsing input file: you cannot have more than one input "
-                       "file.\nTip: If you want to use a sequance of images, specify a "
-                       "file pattern e.g. 'frames/frame_%04d.png', where %04d means a 4 "
-                       "digit number with leading zeros (0000, 0001, 0002...)");
-        throw ProgramError("more_than_one_input_file");
+        g_logger.fatal(
+            "Error parsing input file: you cannot have more than one input file.\n"
+            "Tip: If you want to use a sequance of images, specify a file pattern "
+            "e. g.'frames/frame_%04d.png', where %04d means a 4 digit number with leading zeros (0000, 0001, 0002...)");
+        throw ProgramError("invalid_arg");
       }
       now = Parsing::positional;
       break;
@@ -154,11 +151,11 @@ ProgramArgs Parsor::parse_args(std::vector<std::string> raw_args) {
         args.input_file = arg;
         args.has_input_file = true;
       } else {
-        g_logger.fatal("Error parsing input file: you cannot have more than one input "
-                       "file.\nTip: If you want to use a sequance of images, specify a "
-                       "file pattern e.g. 'frames/frame_%04d.png', where %04d means a 4 "
-                       "digit number with leading zeros (0000, 0001, 0002...)");
-        throw ProgramError("more_than_one_input_file");
+        g_logger.fatal(
+            "Error parsing input file: you cannot have more than one input file.\n"
+            "Tip: If you want to use a sequance of images, specify a file pattern "
+            "e. g.'frames/frame_%04d.png', where %04d means a 4 digit number with leading zeros (0000, 0001, 0002...)");
+        throw ProgramError("invalid_arg");
       }
       break;
     }
@@ -168,9 +165,8 @@ ProgramArgs Parsor::parse_args(std::vector<std::string> raw_args) {
         args.output_file = arg;
         args.has_output_file = true;
       } else {
-        g_logger.fatal("Error parsing output file: you cannot have more than "
-                       "one output file");
-        throw ProgramError("more_than_one_output_file");
+        g_logger.fatal("Error parsing output file: you cannot have more than one output file");
+        throw ProgramError("invalid_arg");
       }
       now = Parsing::positional;
       break;
@@ -182,7 +178,7 @@ ProgramArgs Parsor::parse_args(std::vector<std::string> raw_args) {
         args.has_game_file = true;
       } else {
         g_logger.fatal("Error parsing game file: you cannot have more than one game file");
-        throw ProgramError("more_than_one_game_file");
+        throw ProgramError("invalid_arg");
       }
       now = Parsing::positional;
       break;
@@ -207,24 +203,20 @@ ProgramArgs Parsor::parse_args(std::vector<std::string> raw_args) {
         try {
           last_frame = std::stoll(arg);
           if (last_frame < 1) {
-            g_logger.fatal("Error parsing frame threshold: specified value is "
-                           "negative or zero.");
-            throw ProgramError("threshold_leq_zero");
+            g_logger.fatal("Error parsing frame threshold: specified value is negative or zero.");
+            throw ProgramError("invalid_arg");
           }
         } catch (const std::invalid_argument &) {
-          g_logger.fatal("Error parsing frame threshold: specified value is "
-                         "not a valid number.");
-          throw ProgramError("threshold_nan");
+          g_logger.fatal("Error parsing frame threshold: specified value is not a valid number.");
+          throw ProgramError("invalid_arg");
         } catch (const std::out_of_range &) {
-          g_logger.fatal("Error parsing frame threshold: specified value "
-                         "exceeds max value of int64_t ({})",
+          g_logger.fatal("Error parsing frame threshold: specified value exceeds max value of int64_t ({})",
                          INT64_MAX);
-          throw ProgramError("threshold_out_of_range");
+          throw ProgramError("invalid_arg");
         }
       } else {
-        g_logger.fatal("Error parsing frame threshold: you cannot have more "
-                       "than one threshold");
-        throw ProgramError("more_than_one_threshold");
+        g_logger.fatal("Error parsing frame threshold: you cannot have more than one threshold");
+        throw ProgramError("invalid_arg");
       }
       now = Parsing::positional;
       break;
@@ -232,7 +224,7 @@ ProgramArgs Parsor::parse_args(std::vector<std::string> raw_args) {
     }
   }
   if (args.input_file.contains('%')) {
-    g_logger.trace("Input file {} is an image sequence ('%' detected)", args.input_file);
+    g_logger.debug("Input file {} is an image sequence ('%' detected)", args.input_file);
     args.is_input_image_sequence = true;
   }
   Parsor::check_files(args, last_frame);
@@ -263,8 +255,7 @@ void Parsor::filter_args(std::vector<std::string> &raw_args) {
       continue;
     }
     if (arg.starts_with('-') && arg.contains('=')) {
-      g_logger.fatal("Error parsing flags: --key=value format is not supported "
-                     "yet, use --key value");
+      g_logger.fatal("Error parsing flags: --key=value format is not supported yet, use --key value");
       throw ProgramError("invalid_arg");
     } else {
       filtered_args.push_back(arg);
@@ -311,9 +302,7 @@ void Parsor::merge_single_quotes(std::vector<std::string> &raw_args) {
 }
 
 std::vector<int64_t> Parsor::parse_frame_range(const std::string &raw_range, std::string_view range_type, int64_t last_frame) {
-  g_logger.trace("Entered convert2pgn::Parsor::parse_frame_range "
-                 "(raw_range={}, range_type={}, last_frame={})",
-                 raw_range, range_type, last_frame);
+  g_logger.trace("Entered convert2pgn::Parsor::parse_frame_range (raw_range={}, range_type={}, last_frame={})", raw_range, range_type, last_frame);
   std::vector<int64_t> processed_range;
   std::vector<std::string> range = raw_range | std::views::split('~') | std::ranges::to<std::vector<std::string>>();
   try {
@@ -321,7 +310,7 @@ std::vector<int64_t> Parsor::parse_frame_range(const std::string &raw_range, std
       int64_t frame = std::stoll(range.at(0));
       if (frame < 1) {
         g_logger.fatal("Error parsing {}: one of the arguments is negative or zero.", range_type);
-        throw ProgramError("range_arg_leq_zero");
+        throw ProgramError("invalid_arg");
       }
       processed_range.push_back(frame);
     } else if (range.size() == 2) {
@@ -333,11 +322,9 @@ std::vector<int64_t> Parsor::parse_frame_range(const std::string &raw_range, std
       }
       if (range.at(1).empty()) {
         if (last_frame == -1) {
-          g_logger.fatal("Error parsing {}: using open ranges with no game "
-                         "file provided results in a never ending loop. Use "
-                         "--frame-threshold to specify a threshold.",
+          g_logger.fatal("Error parsing {}: using open ranges with no game file provided results in a never ending loop. Use --frame-threshold to specify a threshold.",
                          range_type);
-          throw ProgramError("range_open_without_threshold");
+          throw ProgramError("invalid_arg");
         }
         range_end = last_frame;
       } else {
@@ -345,11 +332,11 @@ std::vector<int64_t> Parsor::parse_frame_range(const std::string &raw_range, std
       }
       if (range_start < 1 || range_end < 1) {
         g_logger.fatal("Error parsing {}: one of the arguments is negative or zero.", range_type);
-        throw ProgramError("range_arg_leq_zero");
+        throw ProgramError("invalid_arg");
       }
       if (range_start > range_end) {
         g_logger.fatal("Error parsing {}: start of range bigger than end of range.", range_type);
-        throw ProgramError("range_start_bigger_than_end");
+        throw ProgramError("invalid_arg");
       }
       for (int64_t i = range_start; i <= range_end; ++i) {
         processed_range.push_back(i);
@@ -357,11 +344,9 @@ std::vector<int64_t> Parsor::parse_frame_range(const std::string &raw_range, std
     } else if (range.size() == 3) {
       if (range.at(0).empty() && range.at(1).empty() && range.at(2).empty()) {
         if (last_frame == -1) {
-          g_logger.fatal("Error parsing {}: using open ranges with no game "
-                         "file provided results in a never ending loop. Use "
-                         "--frame-threshold to specify a threshold.",
+          g_logger.fatal("Error parsing {}: using open ranges with no game file provided results in a never ending loop. Use --frame-threshold to specify a threshold.",
                          range_type);
-          throw ProgramError("range_open_without_threshold");
+          throw ProgramError("invalid_arg");
         }
 
         for (int64_t i = 1; i <= last_frame; ++i) {
@@ -370,20 +355,18 @@ std::vector<int64_t> Parsor::parse_frame_range(const std::string &raw_range, std
 
       } else {
         g_logger.fatal("Error parsing {}: too many separators", range_type);
-        throw ProgramError("range_arg_too_many_separators");
+        throw ProgramError("invalid_arg");
       }
     } else {
       g_logger.fatal("Error parsing {}: too many separators", range_type);
-      throw ProgramError("range_arg_too_many_separators");
+      throw ProgramError("invalid_arg");
     }
   } catch (const std::invalid_argument &) {
     g_logger.fatal("Error parsing {}: one of the arguments is not a valid number.", range_type);
-    throw ProgramError("range_arg_nan");
+    throw ProgramError("invalid_arg");
   } catch (const std::out_of_range &) {
-    g_logger.fatal("Error parsing {}: one of the arguments exceeds max value "
-                   "of int64_t ({})",
-                   range_type, INT64_MAX);
-    throw ProgramError("range_arg_out_of_range");
+    g_logger.fatal("Error parsing {}: one of the arguments exceeds max value of int64_t ({})", range_type, INT64_MAX);
+    throw ProgramError("invalid_arg");
   }
 
   g_logger.trace("Exited convert2pgn::Parsor::parse_frame_range (processed {} frames)", processed_range.size());
@@ -391,9 +374,7 @@ std::vector<int64_t> Parsor::parse_frame_range(const std::string &raw_range, std
 }
 
 std::vector<int64_t> Parsor::parse_frame_filter(const std::vector<std::string> &raw_filters, std::string_view filter_type, int64_t last_frame) {
-  g_logger.trace("Entered convert2pgn::Parsor::parse_frame_filter "
-                 "(filter_type={}, last_frame={})",
-                 filter_type, last_frame);
+  g_logger.trace("Entered convert2pgn::Parsor::parse_frame_filter (filter_type={}, last_frame={})", filter_type, last_frame);
   std::vector<int64_t> processed_filters;
   for (auto &filter : raw_filters) {
     std::vector<int64_t> range = parse_frame_range(filter, filter_type, last_frame);
@@ -414,7 +395,7 @@ std::unordered_map<int64_t, int64_t> Parsor::parse_frame_mappings(const std::vec
     std::vector<std::string> split_mapping = mapping | std::views::split(':') | std::ranges::to<std::vector<std::string>>();
     if (split_mapping.size() != 2) {
       g_logger.fatal("Error parsing Map frames: map must have exactly 1 map separator");
-      throw ProgramError("mapping_arg_invalid_separators");
+      throw ProgramError("invalid_arg");
     }
     std::vector<int64_t> mapping_frame_range = parse_frame_range(split_mapping[0], "Map frames", last_frame),
                          mapping_move_range = parse_frame_range(split_mapping[1], "Map frames", last_frame);
@@ -422,11 +403,11 @@ std::unordered_map<int64_t, int64_t> Parsor::parse_frame_mappings(const std::vec
     if (mapping_frame_range.size() == 1 && mapping_move_range.size() == 1) {
       processed_mappings.insert_or_assign(mapping_move_range[0], mapping_frame_range[0]);
     } else if (mapping_frame_range.size() > 1 && mapping_move_range.size() == 1) {
-      for (int64_t i = 0; i < static_cast<int64_t>(mapping_frame_range.size()); i++) {
-        processed_mappings.insert_or_assign(mapping_move_range[0] + i, mapping_frame_range[i]);
+      for (size_t i = 0; i < mapping_frame_range.size(); ++i) {
+        processed_mappings.insert_or_assign(mapping_move_range[0] + static_cast<int64_t>(i), mapping_frame_range[i]);
       }
     } else if (mapping_frame_range.size() >= 1 && mapping_move_range.size() > 1) {
-      for (int64_t i = 0; i < static_cast<int64_t>(mapping_move_range.size()); i++) {
+      for (size_t i = 0; i < mapping_move_range.size(); ++i) {
         processed_mappings.insert_or_assign(mapping_move_range[i], mapping_frame_range[i % mapping_frame_range.size()]);
       }
     }
@@ -438,17 +419,15 @@ std::unordered_map<int64_t, int64_t> Parsor::parse_frame_mappings(const std::vec
       }
     }
   }
-  g_logger.trace("Exited convert2pgn::Parsor::parse_frame_mappings (processed "
-                 "{} mappings)",
-                 processed_mappings.size());
+  g_logger.trace("Exited convert2pgn::Parsor::parse_frame_mappings (processed {} mappings)", processed_mappings.size());
   return processed_mappings;
 }
 
 void Parsor::check_files(const ProgramArgs &args) {
   g_logger.trace("Entered convert2pgn::Parsor::check_files (1 arg)");
+  // NOLINTNEXTLINE(bugprone-signed-bitwise)
   int64_t i_am_a_cute_kittty_nya_OwO = -(0xDEADC0DE & 0x600FBALL) >> 63;
-  g_logger.debug("int64_t i_am_a_cute_kittty_nya_OwO = -(0xDEADC0DE & 0xB00B5 "
-                 "| 0x600FBALL) >> 63;");
+  g_logger.debug("int64_t i_am_a_cute_kittty_nya_OwO = -(0xDEADC0DE & 0xB00B5 | 0x600FBALL) >> 63;");
   Parsor::check_files(args, i_am_a_cute_kittty_nya_OwO);
   g_logger.trace("Exited convert2pgn::Parsor::check_files (1 arg)");
 }
@@ -472,19 +451,16 @@ void Parsor::check_files(const ProgramArgs &args, int64_t &last_frame) {
         last_frame = visitor.halfmove_count;
       } else if (last_frame > visitor.halfmove_count) {
         last_frame = visitor.halfmove_count;
-        g_logger.fatal("Warning: frame threshold can't be bigger than amount of halfmoves "
-                       "in a game file and therefore is overwritten");
+        g_logger.fatal("Warning: frame threshold can't be bigger than amount of halfmoves in a game file and therefore is overwritten");
       }
     } catch (std::ios_base::failure &e) {
-      g_logger.fatal("Error trying to open game file {}: {}\nTip: if your path "
-                     "contains spaces, wrap it in 'single quotes'",
-                     args.game_file, e.what());
-      throw ProgramError("game_file_error");
+      g_logger.fatal("Error trying to open game file {}: {}\nTip: if your path contains spaces, wrap it in 'single quotes'", args.game_file, e.what());
+      throw ProgramError("input_file_error");
     } catch (ProgramError &) {
       throw;
     } catch (std::exception &e) {
       g_logger.fatal("Error trying to parse game file {}: {}", args.game_file, e.what());
-      throw ProgramError("game_file_error");
+      throw ProgramError("input_file_error");
     }
   }
   g_logger.trace("Exited convert2pgn::Parsor::check_files (2 args)");

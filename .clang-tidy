@@ -1,0 +1,14 @@
+Checks: >
+  -*,
+  modernize-*,
+  performance-*,
+  bugprone-*,
+  cppcoreguidelines-avoid-c-arrays,
+  cppcoreguidelines-init-variables,
+  cppcoreguidelines-missing-std-forward,
+  readability-use-std-min-max,
+  -modernize-use-trailing-return-type,
+  -bugprone-easily-swappable-parameters,
+  -modernize-avoid-c-arrays
+
+HeaderFilterRegex: '^(src|include/convert2pgn)/.*'
